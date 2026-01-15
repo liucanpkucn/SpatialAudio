@@ -1,0 +1,136 @@
+{
+    "config": {
+        "methodNames": {
+            "method1": "Spatial",
+            "method2": "Pitch"
+        }
+    },
+    "data": {
+        "-10": {
+            "Method 1": 0.2,
+            "Method 2": 0.0,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-9": {
+            "Method 1": 0.0,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-8": {
+            "Method 1": 0.1,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-7": {
+            "Method 1": 0.0,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-6": {
+            "Method 1": 0.2,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-5": {
+            "Method 1": 0.0,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-4": {
+            "Method 1": 0.4,
+            "Method 2": 0.0,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-3": {
+            "Method 1": 0.3,
+            "Method 2": 0.3,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-2": {
+            "Method 1": 0.4,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "-1": {
+            "Method 1": 0.5,
+            "Method 2": 0.0,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "0": {
+            "Method 1": 0.4,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "1": {
+            "Method 1": 0.3,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "2": {
+            "Method 1": 0.2,
+            "Method 2": 0.3,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "3": {
+            "Method 1": 0.0,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "4": {
+            "Method 1": 0.2,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "5": {
+            "Method 1": 0.2,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "6": {
+            "Method 1": 0.1,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "7": {
+            "Method 1": 0.0,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "8": {
+            "Method 1": 0.2,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "9": {
+            "Method 1": 0.2,
+            "Method 2": 0.1,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        },
+        "10": {
+            "Method 1": 0.0,
+            "Method 2": 0.2,
+            "trials_spatial": 10,
+            "trials_pitch": 10
+        }
+    }
+}

@@ -1,0 +1,136 @@
+{
+    "config": {
+        "methodNames": {
+            "method1": "Spatial",
+            "method2": "Pitch"
+        }
+    },
+    "data": {
+        "-10": {
+            "Method 1": 0.11538461538461539,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-9": {
+            "Method 1": 0.15384615384615385,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-8": {
+            "Method 1": 0.11538461538461539,
+            "Method 2": 0.038461538461538464,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-7": {
+            "Method 1": 0.11538461538461539,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-6": {
+            "Method 1": 0.15384615384615385,
+            "Method 2": 0.11538461538461539,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-5": {
+            "Method 1": 0.19230769230769232,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-4": {
+            "Method 1": 0.23076923076923078,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-3": {
+            "Method 1": 0.15384615384615385,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-2": {
+            "Method 1": 0.23076923076923078,
+            "Method 2": 0.11538461538461539,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "-1": {
+            "Method 1": 0.38461538461538464,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "0": {
+            "Method 1": 0.38461538461538464,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "1": {
+            "Method 1": 0.34615384615384615,
+            "Method 2": 0.11538461538461539,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "2": {
+            "Method 1": 0.3076923076923077,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "3": {
+            "Method 1": 0.11538461538461539,
+            "Method 2": 0.11538461538461539,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "4": {
+            "Method 1": 0.15384615384615385,
+            "Method 2": 0.15384615384615385,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "5": {
+            "Method 1": 0.19230769230769232,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "6": {
+            "Method 1": 0.11538461538461539,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "7": {
+            "Method 1": 0.19230769230769232,
+            "Method 2": 0.11538461538461539,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "8": {
+            "Method 1": 0.3076923076923077,
+            "Method 2": 0.07692307692307693,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "9": {
+            "Method 1": 0.3076923076923077,
+            "Method 2": 0.23076923076923078,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        },
+        "10": {
+            "Method 1": 0.19230769230769232,
+            "Method 2": 0.23076923076923078,
+            "trials_spatial": 26,
+            "trials_pitch": 26
+        }
+    }
+}

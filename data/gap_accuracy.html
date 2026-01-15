@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .chart-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px; /* 减小图表间距 */
+            font-family: Arial, sans-serif; /* 改善字体 */
+        }
+        .legend-container {
+            text-align: center;
+            margin-top: 0px;
+        }
+    </style>
+</head>
+<body>
+<div class="chart-container" id="my_dataviz"></div>
+<div class="legend-container" id="legend"></div>
+
+<script>
+// 设置图形的尺寸和边距
+const margin = {top: 30, right: 20, bottom: 20, left: 60}, // 减小右边距
+    width = 350 - margin.left - margin.right, // 减小总宽度
+    height = 400 - margin.top - margin.bottom;
+
+// 创建三个SVG容器
+const svg1 = d3.select("#my_dataviz")
+    .append("svg")
+    .attr("width", width + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+const svg2 = d3.select("#my_dataviz")
+    .append("svg")
+    .attr("width", width + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+const svg3 = d3.select("#my_dataviz")
+    .append("svg")
+    .attr("width", width + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+// 创建共用图例
+const legendSvg = d3.select("#legend")
+    .append("svg")
+    .attr("width", 300)
+    .attr("height", 50)
+    .append("g")
+    .attr("transform", "translate(50,10)");
+
+// 数据处理函数
+function processData(jsonData) {
+    const gaps = ["GAP_0", "GAP_3", "GAP_6", "GAP_9"];
+    return gaps.map(gap => ({
+        gap: gap.replace("GAP_", "gap="),
+        spatial: jsonData["spatial-compare"][gap].correct_num / jsonData["spatial-compare"][gap].total_num,
+        pitch: jsonData["pitch-compare"][gap].correct_num / jsonData["pitch-compare"][gap].total_num
+    }));
+}
+
+// 颜色定义（移到外部以便共用）
+const color = d3.scaleOrdinal()
+    .domain(['spatial', 'pitch'])
+    .range(['#69b3a2', '#ffa07a']);
+
+// 添加共用图例
+const legend = legendSvg.selectAll("g")
+    .data(['SpaudioData', 'Pitch'])
+    .enter()
+    .append("g")
+    .attr("transform", (d, i) => `translate(${i * 100}, 0)`);
+
+legend.append("rect")
+    .attr("width", 18)
+    .attr("height", 18)
+    .attr("fill", color);
+
+legend.append("text")
+    .attr("x", 24)
+    .attr("y", 9)
+    .attr("dy", ".35em")
+    .style("font-size", "12px")
+    .text(d => d);
+
+// 加载数据
+Promise.all([
+    d3.json("result/combine.json"),
+    d3.json("result/blv_compare.json"),
+    d3.json("result/sighted_compare.json")
+]).then(function(jsonData) {
+    const data1 = processData(jsonData[0]);
+    const data2 = processData(jsonData[1]);
+    const data3 = processData(jsonData[2]);
+
+    createBarChart(svg1, data1, "Combined Results");
+    createBarChart(svg2, data2, "BLV Comparison");
+    createBarChart(svg3, data3, "Sighted Comparison");
+}).catch(function(error) {
+    console.log(error);
+});
+
+function createBarChart(svg, data, title) {
+    // X轴
+    const x0 = d3.scaleBand()
+        .domain(data.map(d => d.gap))
+        .range([0, width])
+        .padding(0.2);
+
+    // 子分组X轴
+    const x1 = d3.scaleBand()
+        .domain(['spatial', 'pitch'])
+        .range([0, x0.bandwidth()])
+        .padding(0.05);
+
+    // Y轴
+    const y = d3.scaleLinear()
+        .domain([0, 1])
+        .range([height, 0]);
+
+    // 添加X轴
+    svg.append("g")
+        .attr("transform", `translate(0,${height})`)
+        .call(d3.axisBottom(x0))
+        .style("font-size", "12px");
+
+    // 添加Y轴
+    svg.append("g")
+        .call(d3.axisLeft(y))
+        .style("font-size", "12px");
+
+    // 添加标题
+    svg.append("text")
+        .attr("x", width/2)
+        .attr("y", -10)
+        .attr("text-anchor", "middle")
+        .style("font-size", "14px")
+        .style("font-weight", "bold")
+        .text(title);
+
+    // 绘制柱状图
+    svg.append("g")
+        .selectAll("g")
+        .data(data)
+        .join("g")
+        .attr("transform", d => `translate(${x0(d.gap)},0)`)
+        .selectAll("rect")
+        .data(d => ['spatial', 'pitch'].map(key => ({key, value: d[key]})))
+        .join("rect")
+        .attr("x", d => x1(d.key))
+        .attr("y", d => y(d.value))
+        .attr("width", x1.bandwidth())
+        .attr("height", d => height - y(d.value))
+        .attr("fill", d => color(d.key));
+}
+</script>
+</body>
+</html>

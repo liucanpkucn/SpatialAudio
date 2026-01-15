@@ -1,0 +1,38 @@
+{
+    "spatial-compare": {
+        "GAP_0": {
+            "correct_num": 46,
+            "total_num": 78
+        },
+        "GAP_3": {
+            "correct_num": 59,
+            "total_num": 78
+        },
+        "GAP_6": {
+            "correct_num": 66,
+            "total_num": 78
+        },
+        "GAP_9": {
+            "correct_num": 74,
+            "total_num": 78
+        }
+    },
+    "pitch-compare": {
+        "GAP_0": {
+            "correct_num": 64,
+            "total_num": 78
+        },
+        "GAP_3": {
+            "correct_num": 70,
+            "total_num": 78
+        },
+        "GAP_6": {
+            "correct_num": 76,
+            "total_num": 78
+        },
+        "GAP_9": {
+            "correct_num": 78,
+            "total_num": 78
+        }
+    }
+}

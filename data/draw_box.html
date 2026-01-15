@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Multiple Box Plot Comparisons</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            width: 100%;
+            gap: 10px;
+        }
+
+        .plot {
+            flex: 1 1 auto;
+            min-width: 200px;
+            max-width: calc(20% - 10px);
+        }
+
+        .box {
+            stroke-width: 1.5;
+        }
+
+        .method1 {
+            fill: #69b3a2;
+            stroke: #2c7fb8;
+        }
+
+        .method2 {
+            fill: #ffa07a;
+            stroke: #de2d26;
+        }
+
+        .median {
+            stroke: #2c3e50;
+            stroke-width: 2;
+        }
+
+        .whisker {
+            stroke: #2c3e50;
+            stroke-width: 1.5;
+        }
+
+        .significance {
+            font-size: 18px;
+            font-weight: bold;
+            fill: #e74c3c;
+        }
+
+        .axis-label {
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+        }
+
+        .title {
+            font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" id="plots-container"></div>
+
+    <script>
+
+        // 在 script 标签内添加一个函数来获取 URL 参数
+function getUrlParameter(name) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(name);
+}
+
+// 修改加载数据的部分
+// 将原来的
+// d3.json("output.json").then(function (jsonData) {
+// 改为：
+
+const jsonFile = getUrlParameter('file') || 'output.json'; // 如果没有指定参数，默认使用 output.json
+
+
+
+        function pairedTTest(array1, array2) {
+            if (array1.length !== array2.length) {
+                throw new Error("Arrays must have the same length");
+            }
+
+            const n = array1.length;
+            const differences = array1.map((value, index) => value - array2[index]);
+            const meanDiff = differences.reduce((sum, diff) => sum + diff, 0) / n;
+            const sqDiffs = differences.map(diff => Math.pow(diff - meanDiff, 2));
+            const variance = sqDiffs.reduce((sum, sqDiff) => sum + sqDiff, 0) / (n - 1);
+            const stdDev = Math.sqrt(variance);
+            const standardError = stdDev / Math.sqrt(n);
+            const tStat = Math.abs(meanDiff / standardError);
+
+            if (tStat > 3.5) return { significant: true, level: 3 };      // p < 0.001
+            else if (tStat > 2.8) return { significant: true, level: 2 }; // p < 0.01
+            else if (tStat > 2.2) return { significant: true, level: 1 }; // p < 0.05
+            return { significant: false, level: 0 };
+        }
+
+        function createBoxPlot(container, data, groupName, methodNames) {
+            const margin = { top: 40, right: 15, bottom: 40, left: 40 };
+            const containerWidth = container.node().getBoundingClientRect().width;
+            const width = containerWidth - margin.left - margin.right;
+            const height = 300 - margin.top - margin.bottom;
+
+            const svg = container.append("svg")
+                .attr("width", width + margin.left + margin.right)
+                .attr("height", height + margin.top + margin.bottom)
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+
+            const boxPlotData = Object.entries(data).map(([key, values]) => {
+                const sorted = values.sort(d3.ascending);
+                const q1 = d3.quantile(sorted, 0.25);
+                const median = d3.quantile(sorted, 0.5);
+                const q3 = d3.quantile(sorted, 0.75);
+                const iqr = q3 - q1;
+                const min = q1 - 1.5 * iqr;
+                const max = q3 + 1.5 * iqr;
+                return {
+                    key,
+                    q1,
+                    median,
+                    q3,
+                    min: Math.max(min, sorted[0]),
+                    max: Math.min(max, sorted[sorted.length - 1])
+                };
+            });
+
+            const x = d3.scaleBand()
+                .domain([methodNames.method1, methodNames.method2])
+                .range([0, width])
+                .padding(0.4);
+
+            const y = d3.scaleLinear()
+                .domain([0, d3.max(Object.values(data).flat()) * 1.3])
+                .range([height, 0]);
+
+            svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x))
+                .selectAll("text")
+                .style("font-size", "12px");
+            svg.append("g")
+                .call(d3.axisLeft(y)
+                    .ticks(5)  // 设置大约显示5个刻度
+                    .tickFormat(d3.format(".1f"))) // 限制小数点后只显示一位
+                .selectAll("text")
+                .style("font-size", "12px");
+
+            const boxWidth = x.bandwidth();
+
+            const boxes = svg.selectAll(".box")
+                .data(boxPlotData)
+                .join("g")
+                .attr("transform", d => `translate(${x(d.key === 'Method 1' ? methodNames.method1 : methodNames.method2)},0)`);
+
+            boxes.append("rect")
+                .attr("class", d => `box ${d.key === 'Method 1' ? 'method1' : 'method2'}`)
+                .attr("y", d => y(d.q3))
+                .attr("height", d => y(d.q1) - y(d.q3))
+                .attr("width", boxWidth);
+
+            boxes.append("line")
+                .attr("class", "median")
+                .attr("x1", 0)
+                .attr("x2", boxWidth)
+                .attr("y1", d => y(d.median))
+                .attr("y2", d => y(d.median));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 2)
+                .attr("x2", boxWidth / 2)
+                .attr("y1", d => y(d.min))
+                .attr("y2", d => y(d.q1));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 2)
+                .attr("x2", boxWidth / 2)
+                .attr("y1", d => y(d.q3))
+                .attr("y2", d => y(d.max));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 4)
+                .attr("x2", 3 * boxWidth / 4)
+                .attr("y1", d => y(d.min))
+                .attr("y2", d => y(d.min));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 4)
+                .attr("x2", 3 * boxWidth / 4)
+                .attr("y1", d => y(d.max))
+                .attr("y2", d => y(d.max));
+
+            const tTestResult = pairedTTest(data['Method 1'], data['Method 2']);
+            const maxValue = d3.max(Object.values(data).flat());
+            const significanceHeight = 20;
+            const starOffset = 0; // 添加这个变量来控制星星的垂直位置
+
+
+            if (tTestResult.significant) {
+                // 水平线
+                svg.append("line")
+                    .attr("x1", x(methodNames.method1) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method2) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 左垂直线
+                svg.append("line")
+                    .attr("x1", x(methodNames.method1) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method1) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight + 5)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 右垂直线
+                svg.append("line")
+                    .attr("x1", x(methodNames.method2) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method2) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight + 5)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 添加星号
+                const stars = tTestResult.level === 3 ? "***" :
+                    tTestResult.level === 2 ? "**" : "*";
+
+                svg.append("text")
+                    .attr("class", "significance")
+                    .attr("x", (x(methodNames.method1) + x(methodNames.method2) + boxWidth) / 2)
+                    .attr("y", y(maxValue) - significanceHeight - starOffset) // 修改这里
+                    .attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "baseline") // 修改这里
+                    .text(stars);
+            }
+
+            svg.append("text")
+                .attr("class", "title")
+                .attr("x", width / 2)
+                .attr("y", -margin.top / 2)
+                .attr("text-anchor", "middle")
+                .text(groupName);
+        }
+
+        // 加载数据并创建图表
+        d3.json(jsonFile).then(function (jsonData) {
+            function createResponsiveLayout() {
+                d3.select("#plots-container").selectAll("*").remove();
+
+                const container = d3.select("#plots-container");
+                Object.entries(jsonData.data).forEach(([groupKey, groupData]) => {
+                    const plotDiv = container.append("div")
+                        .attr("class", "plot");
+                    createBoxPlot(
+                        plotDiv,
+                        groupData,
+                        jsonData.config.groupNames[groupKey],
+                        jsonData.config.methodNames
+                    );
+                });
+            }
+
+            window.addEventListener('resize', createResponsiveLayout);
+            createResponsiveLayout();
+        });
+    </script>
+</body>
+
+</html>

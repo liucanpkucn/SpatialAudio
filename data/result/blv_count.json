@@ -1,0 +1,42 @@
+{
+    "spatial-compare": {
+        "correct_num": 8.6,
+        "total_num": 12.0,
+        "average_error": 0.0
+    },
+    "pitch-compare": {
+        "correct_num": 11.2,
+        "total_num": 12.0,
+        "average_error": 0.0
+    },
+    "spatial-linear": {
+        "correct_num": 9.6,
+        "total_num": 12.0,
+        "average_error": 0.0
+    },
+    "pitch-linear": {
+        "correct_num": 8.8,
+        "total_num": 12.0,
+        "average_error": 0.0
+    },
+    "spatial-sign": {
+        "correct_num": 20.0,
+        "total_num": 21.0,
+        "average_error": 0.0
+    },
+    "pitch-sign": {
+        "correct_num": 16.4,
+        "total_num": 21.0,
+        "average_error": 0.0
+    },
+    "spatial-random": {
+        "correct_num": 4.8,
+        "total_num": 21.0,
+        "average_error": 1.8285714285714287
+    },
+    "pitch-random": {
+        "correct_num": 3.6,
+        "total_num": 21.0,
+        "average_error": 2.7142857142857144
+    }
+}

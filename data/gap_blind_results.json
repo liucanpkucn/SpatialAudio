@@ -1,0 +1,30 @@
+{
+    "spatial-linear": {
+        "GAP_3": {
+            "correct_num": 29,
+            "total_num": 40
+        },
+        "GAP_6": {
+            "correct_num": 32,
+            "total_num": 40
+        },
+        "GAP_9": {
+            "correct_num": 36,
+            "total_num": 40
+        }
+    },
+    "pitch-linear": {
+        "GAP_3": {
+            "correct_num": 28,
+            "total_num": 40
+        },
+        "GAP_6": {
+            "correct_num": 28,
+            "total_num": 40
+        },
+        "GAP_9": {
+            "correct_num": 33,
+            "total_num": 40
+        }
+    }
+}

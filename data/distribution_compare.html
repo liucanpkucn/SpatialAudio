@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Accuracy by Number - Comparison</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .tooltip {
+            position: absolute;
+            padding: 8px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            pointer-events: none;
+            font-size: 12px;
+        }
+        .chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+        .chart-container {
+            text-align: center;
+        }
+        h2 {
+            font-family: Arial, sans-serif;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chart-wrapper">
+    <div class="chart-container">
+        <h2>BLV Participants</h2>
+        <button onclick="downloadChart('#chart-blv svg', 'blv_distribution.png')">Download PNG</button>
+        <div id="chart-blv"></div>
+    </div>
+    <div class="chart-container">
+        <h2>Sighted Participants</h2>
+        <button onclick="downloadChart('#chart-sighted svg', 'sighted_distribution.png')">Download PNG</button>
+        <div id="chart-sighted"></div>
+    </div>
+</div>
+
+<script>
+    // 数据占位符
+    const blvData = {
+    "-10": {
+        "Method 1": 0.2,
+        "Method 2": 0.0,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-9": {
+        "Method 1": 0.0,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-8": {
+        "Method 1": 0.1,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-7": {
+        "Method 1": 0.0,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-6": {
+        "Method 1": 0.2,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-5": {
+        "Method 1": 0.0,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-4": {
+        "Method 1": 0.4,
+        "Method 2": 0.0,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-3": {
+        "Method 1": 0.3,
+        "Method 2": 0.3,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-2": {
+        "Method 1": 0.4,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "-1": {
+        "Method 1": 0.5,
+        "Method 2": 0.0,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "0": {
+        "Method 1": 0.4,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "1": {
+        "Method 1": 0.3,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "2": {
+        "Method 1": 0.2,
+        "Method 2": 0.3,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "3": {
+        "Method 1": 0.0,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "4": {
+        "Method 1": 0.2,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "5": {
+        "Method 1": 0.2,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "6": {
+        "Method 1": 0.1,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "7": {
+        "Method 1": 0.0,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "8": {
+        "Method 1": 0.2,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "9": {
+        "Method 1": 0.2,
+        "Method 2": 0.1,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    },
+    "10": {
+        "Method 1": 0.0,
+        "Method 2": 0.2,
+        "trials_spatial": 10,
+        "trials_pitch": 10
+    }
+};
+    const sightedData = {
+    "-10": {
+        "Method 1": 0.0625,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-9": {
+        "Method 1": 0.25,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-8": {
+        "Method 1": 0.125,
+        "Method 2": 0.0,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-7": {
+        "Method 1": 0.1875,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-6": {
+        "Method 1": 0.125,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-5": {
+        "Method 1": 0.3125,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-4": {
+        "Method 1": 0.125,
+        "Method 2": 0.25,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-3": {
+        "Method 1": 0.0625,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-2": {
+        "Method 1": 0.125,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "-1": {
+        "Method 1": 0.3125,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "0": {
+        "Method 1": 0.375,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "1": {
+        "Method 1": 0.375,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "2": {
+        "Method 1": 0.375,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "3": {
+        "Method 1": 0.1875,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "4": {
+        "Method 1": 0.125,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "5": {
+        "Method 1": 0.1875,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "6": {
+        "Method 1": 0.125,
+        "Method 2": 0.0,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "7": {
+        "Method 1": 0.3125,
+        "Method 2": 0.125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "8": {
+        "Method 1": 0.375,
+        "Method 2": 0.0625,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "9": {
+        "Method 1": 0.375,
+        "Method 2": 0.3125,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    },
+    "10": {
+        "Method 1": 0.3125,
+        "Method 2": 0.25,
+        "trials_spatial": 16,
+        "trials_pitch": 16
+    }
+};
+
+    // 设置图表尺寸和边距 (与 distribution.html 保持一致)
+    const margin = {top: 30, right: 30, bottom: 70, left: 60},
+        width = 1200 - margin.left - margin.right,
+        height = 500 - margin.top - margin.bottom;
+
+    function downloadChart(svgSelector, filename) {
+        const svg = document.querySelector(svgSelector);
+        if (!svg) {
+            console.error("SVG not found: " + svgSelector);
+            return;
+        }
+
+        // 设置放大倍数以提高清晰度
+        const scale = 4;
+        
+        // 获取原始尺寸
+        const bbox = svg.getBoundingClientRect();
+        let width = parseFloat(svg.getAttribute("width")) || bbox.width;
+        let height = parseFloat(svg.getAttribute("height")) || bbox.height;
+
+        // 1. 准备 SVG 数据
+        // 克隆节点以避免修改页面上的 SVG
+        const clonedSvg = svg.cloneNode(true);
+        
+        // 确保有 viewBox，以便缩放
+        if (!clonedSvg.getAttribute("viewBox")) {
+            clonedSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        }
+        
+        // 设置放大后的尺寸
+        clonedSvg.setAttribute("width", width * scale);
+        clonedSvg.setAttribute("height", height * scale);
+
+        const serializer = new XMLSerializer();
+        let source = serializer.serializeToString(clonedSvg);
+
+        // 添加命名空间（如果缺失）
+        if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+            source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+        
+        // 添加 XML 声明
+        source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+
+        // 2. 转换为 Base64
+        const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+
+        // 3. 创建 Canvas 和 Image
+        const canvas = document.createElement("canvas");
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        
+        const ctx = canvas.getContext("2d");
+        const img = new Image();
+
+        img.onload = function() {
+            // 绘制白色背景（防止透明背景变黑）
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.drawImage(img, 0, 0);
+            
+            // 4. 导出为 PNG 并下载
+            const pngUrl = canvas.toDataURL("image/png");
+            const downloadLink = document.createElement("a");
+            downloadLink.href = pngUrl;
+            downloadLink.download = filename;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        };
+
+        img.src = url;
+    }
+
+    function createChart(containerId, rawData) {
+        if (Object.keys(rawData).length === 0) {
+            d3.select(containerId).append("p").text("No data available");
+            return;
+        }
+
+        // 创建SVG容器
+        const svg = d3.select(containerId)
+            .append("svg")
+            .attr("width", width + margin.left + margin.right)
+            .attr("height", height + margin.top + margin.bottom)
+            .append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        // 创建有序的数字数组
+        const numbers = Array.from({length: 21}, (_, i) => (i - 10).toString());
+        const subgroups = ["Method 1", "Method 2"];
+
+        // X轴
+        const x = d3.scaleBand()
+            .domain(numbers)
+            .range([0, width])
+            .padding(0.2);
+
+        svg.append("g")
+            .attr("transform", `translate(0,${height})`)
+            .call(d3.axisBottom(x))
+            .selectAll("text")
+            .style("text-anchor", "middle");
+
+        // Y轴
+        const y = d3.scaleLinear()
+            .domain([0, 0.6]) // 统一 Y 轴范围 0-0.6
+            .range([height, 0]);
+
+        svg.append("g")
+            .call(d3.axisLeft(y).tickFormat(d3.format(".0%")));
+
+        // 子组的X轴
+        const xSubgroup = d3.scaleBand()
+            .domain(subgroups)
+            .range([0, x.bandwidth()])
+            .padding(0.05);
+
+        // 颜色
+        const color = d3.scaleOrdinal()
+            .domain(subgroups)
+            .range(['#69b3a2', '#ffa07a']);
+
+        // 创建tooltip
+        const tooltip = d3.select("body")
+            .append("div")
+            .attr("class", "tooltip")
+            .style("opacity", 0);
+
+        // 添加柱状图
+        svg.append("g")
+            .selectAll("g")
+            .data(numbers)
+            .join("g")
+            .attr("transform", d => `translate(${x(d)},0)`)
+            .selectAll("rect")
+            .data(d => subgroups.map(key => ({key, value: rawData[d] ? rawData[d][key] : 0}))) // 处理缺失数据
+            .join("rect")
+            .attr("x", d => xSubgroup(d.key))
+            .attr("y", d => y(d.value))
+            .attr("width", xSubgroup.bandwidth())
+            .attr("height", d => height - y(d.value))
+            .attr("fill", d => color(d.key))
+            .on("mouseover", function(event, d) {
+                tooltip.transition()
+                    .duration(200)
+                    .style("opacity", .9);
+                tooltip.html(`${d.key === "Method 1" ? "SpaudioData" : "Pitch"}: ${(d.value * 100).toFixed(1)}%`)
+                    .style("left", (event.pageX + 10) + "px")
+                    .style("top", (event.pageY - 28) + "px");
+            })
+            .on("mouseout", function(d) {
+                tooltip.transition()
+                    .duration(500)
+                    .style("opacity", 0);
+            });
+
+        // 添加图例
+        const legend = svg.append("g")
+            .attr("font-family", "sans-serif")
+            .attr("font-size", 14) // 增大字体到 14px
+            .attr("text-anchor", "start")
+            .selectAll("g")
+            .data(subgroups)
+            .join("g")
+            .attr("transform", (d, i) => `translate(0,${i * 25 - 25})`); // 增加间距
+
+        legend.append("rect")
+            .attr("x", width - 19)
+            .attr("width", 19)
+            .attr("height", 19)
+            .attr("fill", color);
+
+        legend.append("text")
+            .attr("x", width - 24)
+            .attr("y", 9.5)
+            .attr("dy", "0.32em")
+            .text(d => d === "Method 1" ? "SpaudioData" : "Pitch")
+            .attr("text-anchor", "end");
+
+        // 添加坐标轴标签
+        svg.append("text")
+            .attr("transform", "rotate(-90)")
+            .attr("y", 0 - margin.left)
+            .attr("x", 0 - (height / 2))
+            .attr("dy", "1em")
+            .style("text-anchor", "middle")
+            .text("Accuracy");
+
+        svg.append("text")
+            .attr("transform", `translate(${width/2}, ${height + margin.bottom - 10})`)
+            .style("text-anchor", "middle")
+            .text("Ground Truth Exact Value");
+    }
+
+    createChart("#chart-blv", blvData);
+    createChart("#chart-sighted", sightedData);
+
+</script>
+</body>
+</html>

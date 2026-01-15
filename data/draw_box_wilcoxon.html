@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Multiple Box Plot Comparisons</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+    <style>
+        .container {
+            display: flex;
+            width: 1400px;
+            /* Fixed width of 1400px */
+            flex-direction: column;
+            /* width: 100%; */
+            gap: 20px;
+        }
+
+        .box {
+            stroke-width: 1.5;
+        }
+
+        .method1 {
+            fill: #69b3a2;
+            stroke: #2c7fb8;
+        }
+
+        .method2 {
+            fill: #ffa07a;
+            stroke: #de2d26;
+        }
+
+        .median {
+            stroke: #2c3e50;
+            stroke-width: 2;
+        }
+
+        .whisker {
+            stroke: #2c3e50;
+            stroke-width: 1.5;
+        }
+
+        .significance {
+            font-size: 18px;
+            font-weight: bold;
+            fill: #e74c3c;
+        }
+
+        .axis-label {
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+        }
+
+        .title {
+            font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            /* font-weight: bold; */
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <button id="download-wilcoxon" class="download-button">Download Wilcoxon Plots</button>
+
+    <div class="container" id="plots-container"></div>
+
+    <script>
+
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        const jsonFile = getUrlParameter('file') || 'all_results.json';
+
+        const file_name = jsonFile.split("_")[0];
+
+        function downloadRowAsPNG(container) {
+            const svgElement = document.getElementById('main_content');
+            const scale = 2;
+
+            // 克隆 SVG 以避免修改原始元素
+            const clonedSvg = svgElement.cloneNode(true);
+
+            // 获取所有相关的样式规则
+            const styleSheets = document.styleSheets;
+            let svgStyles = '';
+
+            // 收集所有相关的 CSS 规则
+            Array.from(styleSheets).forEach(sheet => {
+                try {
+                    Array.from(sheet.cssRules || sheet.rules).forEach(rule => {
+                        // 只收集与 SVG 相关的样式
+                        if (rule.selectorText &&
+                            (rule.selectorText.includes('.box') ||
+                                rule.selectorText.includes('.method1') ||
+                                rule.selectorText.includes('.method2') ||
+                                rule.selectorText.includes('.median') ||
+                                rule.selectorText.includes('.whisker') ||
+                                rule.selectorText.includes('.significance') ||
+                                rule.selectorText.includes('.subtitle') ||
+                                rule.selectorText.includes('.axis-label') ||
+                                rule.selectorText.includes('.title'))) {
+                            svgStyles += rule.cssText + '\n';
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Cannot read stylesheet rules', e);
+                }
+            });
+
+            // 将样式添加到 SVG 中
+            const styleElement = document.createElement('style');
+            styleElement.textContent = svgStyles;
+            clonedSvg.insertBefore(styleElement, clonedSvg.firstChild);
+
+            const width = svgElement.getAttribute('width') * scale;
+            const height = svgElement.getAttribute('height') * scale;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+
+            const svgString = new XMLSerializer().serializeToString(clonedSvg);
+            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            const img = new Image();
+            img.onload = function () {
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, width, height);
+                ctx.scale(scale, scale);
+                ctx.drawImage(img, 0, 0);
+
+                const link = document.createElement('a');
+                link.download = file_name + '_participants.png';
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        }
+
+
+        function wilcoxonTest(array1, array2) {
+            if (array1.length !== array2.length) {
+                throw new Error("Arrays must have the same length");
+            }
+
+            const differences = array1.map((v, i) => v - array2[i])
+                .filter(d => d !== 0);
+
+            const ranks = differences.map((d, i) => ({
+                diff: d,
+                absDiff: Math.abs(d),
+                index: i
+            }))
+                .sort((a, b) => a.absDiff - b.absDiff);
+
+            let currentRank = 1;
+            for (let i = 0; i < ranks.length; i++) {
+                ranks[i].rank = currentRank;
+                currentRank++;
+            }
+
+            const W = ranks.reduce((sum, r) => sum + (r.diff > 0 ? r.rank : -r.rank), 0);
+            const n = differences.length;
+            const standardDev = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 6);
+            const Z = Math.abs(W / standardDev);
+
+            if (Z > 3.29) return { significant: true, level: 3 };
+            else if (Z > 2.58) return { significant: true, level: 2 };
+            else if (Z > 1.96) return { significant: true, level: 1 };
+            return { significant: false, level: 0 };
+        }
+
+        function createBoxPlot(g, data, groupName, methodNames, statisticalTest, width, height, margin, index) {
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+
+            const plotG = g.append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+
+            const boxPlotData = Object.entries(data).map(([key, values]) => {
+                const sorted = values.sort(d3.ascending);
+                const q1 = d3.quantile(sorted, 0.25);
+                const median = d3.quantile(sorted, 0.5);
+                const q3 = d3.quantile(sorted, 0.75);
+                const iqr = q3 - q1;
+                const min = q1 - 1.5 * iqr;
+                const max = q3 + 1.5 * iqr;
+                return {
+                    key,
+                    q1,
+                    median,
+                    q3,
+                    min: Math.max(min, sorted[0]),
+                    max: Math.min(max, sorted[sorted.length - 1])
+                };
+            });
+
+            const x = d3.scaleBand()
+                .domain([methodNames.method1, methodNames.method2])
+                .range([0, innerWidth])
+                .padding(0.4);
+
+            const y = d3.scaleLinear()
+                .domain([0, d3.max(Object.values(data).flat()) * 1.15])
+                .range([innerHeight, 0]);
+
+            // 添加坐标轴
+            plotG.append("g")
+                .attr("transform", `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x))
+                .selectAll("text")
+                .style("font-size", "12px");
+
+            plotG.append("g")
+                .call(d3.axisLeft(y)
+                    .ticks(5)
+                    .tickFormat(d3.format(".1f")))
+                .selectAll("text")
+                .style("font-size", "12px");
+
+            // 在添加y轴后添加标签
+            if (index === 4) { // 最后一个图
+                plotG.append("text")
+                    .attr("class", "axis-label")
+                    .attr("transform", "rotate(-90)")
+                    .attr("y", -margin.left * 1.1)
+                    .attr("x", -innerHeight / 2)
+                    .attr("dy", "1em")
+                    .style("text-anchor", "middle")
+                    .text("Value");
+            } else { // 前四个图
+                plotG.append("text")
+                    .attr("class", "axis-label")
+                    .attr("transform", "rotate(-90)")
+                    .attr("y", -margin.left * 1.1)
+                    .attr("x", -innerHeight / 2)
+                    .attr("dy", "1em")
+                    .style("text-anchor", "middle")
+                    .text("Accuracy");
+            }
+
+            const boxWidth = x.bandwidth();
+
+            // 绘制箱线图
+            const boxes = plotG.selectAll(".box")
+                .data(boxPlotData)
+                .join("g")
+                .attr("transform", d => `translate(${x(d.key === 'Method 1' ? methodNames.method1 : methodNames.method2)},0)`);
+
+            // 绘制箱体
+            boxes.append("rect")
+                .attr("class", d => `box ${d.key === 'Method 1' ? 'method1' : 'method2'}`)
+                .attr("y", d => y(d.q3))
+                .attr("height", d => y(d.q1) - y(d.q3))
+                .attr("width", boxWidth);
+
+            // 绘制中位线
+            boxes.append("line")
+                .attr("class", "median")
+                .attr("x1", 0)
+                .attr("x2", boxWidth)
+                .attr("y1", d => y(d.median))
+                .attr("y2", d => y(d.median));
+
+            // 绘制上下须
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 2)
+                .attr("x2", boxWidth / 2)
+                .attr("y1", d => y(d.min))
+                .attr("y2", d => y(d.q1));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 2)
+                .attr("x2", boxWidth / 2)
+                .attr("y1", d => y(d.q3))
+                .attr("y2", d => y(d.max));
+
+            // 绘制须端横线
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 4)
+                .attr("x2", 3 * boxWidth / 4)
+                .attr("y1", d => y(d.min))
+                .attr("y2", d => y(d.min));
+
+            boxes.append("line")
+                .attr("class", "whisker")
+                .attr("x1", boxWidth / 4)
+                .attr("x2", 3 * boxWidth / 4)
+                .attr("y1", d => y(d.max))
+                .attr("y2", d => y(d.max));
+
+            // 添加显著性标记
+            const testResult = statisticalTest(data['Method 1'], data['Method 2']);
+            const maxValue = d3.max(Object.values(data).flat());
+            const significanceHeight = 10;
+
+            if (testResult.significant) {
+                // 绘制显著性横线
+                plotG.append("line")
+                    .attr("x1", x(methodNames.method1) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method2) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 绘制左竖线
+                plotG.append("line")
+                    .attr("x1", x(methodNames.method1) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method1) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight + 5)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 绘制右竖线
+                plotG.append("line")
+                    .attr("x1", x(methodNames.method2) + boxWidth / 2)
+                    .attr("x2", x(methodNames.method2) + boxWidth / 2)
+                    .attr("y1", y(maxValue) - significanceHeight)
+                    .attr("y2", y(maxValue) - significanceHeight + 5)
+                    .attr("stroke", "#2c3e50")
+                    .attr("stroke-width", 1.5);
+
+                // 添加星号
+                const stars = testResult.level === 3 ? "***" :
+                    testResult.level === 2 ? "**" : "*";
+
+                plotG.append("text")
+                    .attr("class", "significance")
+                    .attr("x", (x(methodNames.method1) + x(methodNames.method2) + boxWidth) / 2)
+                    .attr("y", y(maxValue) - significanceHeight)
+                    .attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "baseline")
+                    .text(stars);
+            }
+
+
+            // 修改添加标题的部分
+            if (index === 3 || index === 4) { // 对于最后两个图
+                // 移动原有标题位置
+                plotG.append("text")
+                    .attr("class", "subtitle")
+                    .attr("x", innerWidth / 2)
+                    .attr("y", -margin.top / 4) // 将标题往下移
+                    .style("text-anchor", "middle")
+                    .text(groupName);
+
+                // 如果是第四个图（index === 3），添加 "Exact Value" 标题
+                if (index === 3) {
+                    plotG.append("text")
+                        .attr("class", "title")
+                        .attr("x", innerWidth + boxWidth / 2) // 位置调整到覆盖两个图
+                        .attr("y", -margin.top / 2) // 位置调整到原标题位置
+                        .attr("text-anchor", "middle")
+                        .text("Exact Value");
+                }
+            } else {
+                // 其他图保持原有标题位置
+                plotG.append("text")
+                    .attr("class", "title")
+                    .attr("x", innerWidth / 2)
+                    .attr("y", -margin.top / 2)
+                    .attr("text-anchor", "middle")
+                    .text(groupName);
+            }
+            // // 添加标题
+            // plotG.append("text")
+            //     .attr("class", "title")
+            //     .attr("x", innerWidth / 2)
+            //     .attr("y", -margin.top / 2)
+            //     .attr("text-anchor", "middle")
+            //     .text(groupName);
+        }
+        d3.json(jsonFile).then(function (jsonData) {
+            function createResponsiveLayout() {
+                d3.select("#plots-container").selectAll("*").remove();
+                const container = d3.select("#plots-container");
+
+                // 计算需要的SVG大小
+                const plotWidth = 280; // 每个图表的宽度
+                const plotHeight = 300; // 每个图表的高度
+                const margin = { top: 40, right: 15, bottom: 40, left: 40 };
+                const plots = Object.keys(jsonData.data).length;
+                const plotsPerRow = 5; // 每行5个图表
+                const rows = Math.ceil(plots / plotsPerRow);
+
+                // 创建一个大的SVG
+                const mainSvg = container.append("svg")
+                    .attr("id", "main_content")
+                    .attr("width", plotWidth * plotsPerRow)
+                    .attr("height", plotHeight * rows);
+
+                // 创建一个组来包含所有图表
+                const row2 = mainSvg.append("g")
+                    .attr("class", "row");
+
+                // 为每个数据创建图表
+                Object.entries(jsonData.data).forEach(([groupKey, groupData], index) => {
+                    // 计算每个图表的位置
+                    const row = Math.floor(index / plotsPerRow);
+                    const col = index % plotsPerRow;
+
+                    // 计算x位置，在第三和第四个图之间添加额外间距
+                    let xPosition = col * plotWidth;
+                    if (index >= 3) {  // 对于第四和第五个图
+                        xPosition += 30;  // 增加30px的间距，你可以调整这个值
+                    }
+
+                    const plotG = row2.append("g")
+                        .attr("transform", `translate(${xPosition}, ${row * plotHeight})`);
+
+                    createBoxPlot(
+                        plotG,
+                        groupData,
+                        jsonData.config.groupNames[groupKey],
+                        jsonData.config.methodNames,
+                        wilcoxonTest,
+                        plotWidth,
+                        plotHeight,
+                        margin,
+                        index
+                    );
+                });
+
+                // 添加竖线分隔第三个和第四个图
+                mainSvg.append("line")
+                    .attr("x1", plotWidth * 3 + 15) // 第三个图之后的位置
+                    .attr("x2", plotWidth * 3 + 15) // 第三个图之后的位置
+                    .attr("y1", plotHeight * 0.05)
+                    .attr("y2", plotHeight * 0.9) // 使用一个图表的高度
+                    .attr("stroke", "#000") // 线的颜色
+                    .attr("stroke-width", 1) // 线的宽度
+                    .attr("stroke-dasharray", "5,5"); // 使用虚线样式
+
+                const exactValueX = plotWidth * 3 + 30 + plotWidth; // Exact Value 的x坐标
+                const exactValueY = plotHeight * 0.05; // Exact Value 的y坐标
+                const subtitleY = plotHeight * 0.07; // subtitle 的y坐标
+
+                const left_x = plotWidth * 3 + 39 + plotWidth / 2
+
+                // 添加左边的连接线（水平线）
+                mainSvg.append("line")
+                    .attr("x1", exactValueX - 30)
+                    .attr("x2", left_x)
+                    .attr("y1", exactValueY)
+                    .attr("y2", exactValueY)
+                    .attr("stroke", "#000")
+                    .attr("stroke-width", 1);
+
+                // 添加左边的连接线（垂直线）
+                mainSvg.append("line")
+                    .attr("x1", left_x)
+                    .attr("x2", left_x)
+                    .attr("y1", exactValueY)
+                    .attr("y2", subtitleY)
+                    .attr("stroke", "#000")
+                    .attr("stroke-width", 1);
+
+                // 添加右边的连接线（水平线）
+                mainSvg.append("line")
+                    .attr("x1", exactValueX + 55)
+                    .attr("x2", plotWidth * 4 + 30 + plotWidth / 2)
+                    .attr("y1", exactValueY)
+                    .attr("y2", exactValueY)
+                    .attr("stroke", "#000")
+                    .attr("stroke-width", 1);
+
+                // 添加右边的连接线（垂直线）
+                mainSvg.append("line")
+                    .attr("x1", plotWidth * 4 + 30 + plotWidth / 2)
+                    .attr("x2", plotWidth * 4 + 30 + plotWidth / 2)
+                    .attr("y1", exactValueY)
+                    .attr("y2", subtitleY)
+                    .attr("stroke", "#000")
+                    .attr("stroke-width", 1);
+                // 添加下载按钮事件监听器
+                document.getElementById('download-wilcoxon').onclick = function () {
+                    downloadRowAsPNG(container);
+                };
+            }
+            window.addEventListener('resize', createResponsiveLayout);
+            createResponsiveLayout();
+        });
+    </script>
+</body>
+
+</html>
