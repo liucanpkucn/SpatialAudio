@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta name="viewport" content="width=device-width, user-scalable=no" />
+  <script src="./utils/transformHelper.js"></script> </script>
+  
+  <script data-require="d3@3.5.3" data-semver="3.5.3" src="//cdnjs.cloudflare.com/ajax/libs/d3/3.5.3/d3.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.42/Tone.min.js"></script>
+  <link type="text/css" rel="stylesheet" href="./css/ar-chart.css">
+
+  <script>
+    var global_config = 
+    {
+          "time_duration": 30,
+          "test_type": "standby",
+          "noise_level": 0,
+          "spectrum_display": false,
+          "data_types_num": 3,
+          "dynamic_scale": 2,
+          "value_mode":false,
+          "radius": 1,
+          "current_test":"no-test",
+          "theta": 2.09439510239,
+          "unit_based_sample_play":true,
+          "test_mode": "test_mode",
+          "encoding_method":"TIME-PAN-(PERC-SEQ)",
+          "audio_config": {
+            "voice_over": false,
+            "audience_location": {
+              "pitch": 0,
+              "yaw": 0,
+              "roll": 0
+            },
+            "mode": "percnpan",
+            "dataset": "default",
+            "voice_over_time": 1,
+            "pitchnpan_interval": 1,
+            "reference_timeline": false,
+            "switch_real_samples": false,
+            "audio_channels": [
+              {
+                "synth_index": 0,
+                "mute": false,
+                "synth": {
+                  "oscillator": {
+                    "type": "square"
+                  },
+                  "envelope": {
+                    "attack": 0,
+                    "decay": 0,
+                    "sustain": 0.01,
+                    "release": 0.1
+                  }
+                },
+                "tremolo_effect": {
+                  "frequency": 0,
+                  "depth": 0
+                }
+              },
+              {
+                "synth_index": 1,
+                "mute": false,
+                "synth": {
+                  "oscillator": {
+                    "type": "sawtooth"
+                  },
+                  "envelope": {
+                    "attack": 0,
+                    "decay": 0,
+                    "sustain": 0.01,
+                    "release": 0.1
+                  }
+                },
+                "tremolo_effect": {
+                  "frequency": 0,
+                  "depth": 0
+                }
+              },
+              {
+                "synth_index": 2,
+                "mute": false,
+                "synth": {
+                  "oscillator": {
+                    "type": "sine"
+                  },
+                  "envelope": {
+                    "attack": 0,
+                    "decay": 0,
+                    "sustain": 0.01,
+                    "release": 0.1
+                  }
+                },
+                "tremolo_effect": {
+                  "frequency": 0,
+                  "depth": 0
+                }
+              }
+            ]
+          }
+        };
+
+        var update_global_config = [];
+
+
+  </script>
+</head>
+
+<body style="width: 100vw;">
+  
+<div class="flex-container">
+  <div id="vis_3d">
+  </div>
+  <div id="main_graph">
+    <script type="module" src="./main.js" ></script>
+  </div>
+
+  <div id="main_control_pannel">
+  <div>
+  <button id="start" class = "button">start</button>
+  <button id="stop" class ="button">stop</button>
+</div>
+<div>
+  <button id="single_value" class ="button">NEXT QUESTION</button>
+
+</div>
+  <div id="pitch"></div>
+  <div id="yaw"></div>
+  <div id="roll"></div>
+
+
+  <div id='test_mode'>
+    <div id = "current_test_index">
+      <p>Current Test Index: 
+      <a id="test_index">Please Choose the dataset for test</a>
+    </p> Database:<a id="test_method"></a>
+    </div>
+
+
+  </div>
+</div>
+
+
+
+
+
+  </div>
+</body>
+
+<footer>
+</footer>
+
+</html>
